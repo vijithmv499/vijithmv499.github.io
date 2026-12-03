@@ -3,6 +3,7 @@
   const resume = window.RESUME;
   const { buildTables, jobPeriod, careerLength } = window.ResumeModel;
   const { runCommand } = window.ResumeShell;
+  const { answer } = window.ResumeAssistant;
   const sound = window.ResumeSound;
   const tables = buildTables(resume);
   const desktop = document.getElementById('desktop');
@@ -22,6 +23,7 @@
 
   // ---------- apps ----------
   const APPS = {
+    ask: { title: 'ask AI', caption: 'chat with my resume', glyph: '✦', tint: '#ec4899', render: renderAsk },
     terminal: { title: 'terminal', caption: 'type commands', glyph: '>_', tint: '#334155', render: renderTerminal },
     about: { title: 'about', caption: 'who I am', glyph: 'hi', tint: '#f59e0b', render: renderAbout },
     experience: { title: 'experience', caption: '13 years', glyph: '{ }', tint: '#3b82f6', render: renderExperience },
@@ -75,6 +77,93 @@
       link.rel = 'noopener';
       return link;
     }))];
+  }
+
+  // ---------- ask: chat with the resume ----------
+  const STARTER_PROMPTS = ['Show resume', 'Skills', 'Experience', 'Biggest wins', 'Database migrations', 'Is he hands-on with Kafka?', 'Contact'];
+  const MODEL_BRIEF = [
+    `You answer questions about ${resume.person.name} for a visitor to his profile site.`,
+    'Use only the resume data below. If the answer is not in it, say it is not in the resume. Keep answers under 80 words.',
+    JSON.stringify({ person: { ...resume.person, contact: undefined }, jobs: resume.jobs, skills: resume.skills, metrics: resume.metrics, education: resume.education }),
+  ].join('\n\n');
+
+  // Some browsers ship a language model that runs on the visitor's own machine. When one is
+  // ready, typed questions go to it (briefed with the resume); nothing leaves the device.
+  let modelSession = null;
+  async function onDeviceAnswer(question) {
+    if (!('LanguageModel' in window) || (await window.LanguageModel.availability()) !== 'available') return null;
+    modelSession = modelSession || (await window.LanguageModel.create({ initialPrompts: [{ role: 'system', content: MODEL_BRIEF }] }));
+    return modelSession.prompt(question);
+  }
+
+  function renderBlock(block) {
+    if (block.type === 'heading') return el('h3', '', block.text);
+    if (block.type === 'list') return el('ul', '', block.items.map((item) => el('li', '', item)));
+    if (block.type === 'chips') return el('div', '', [el('h4', '', block.title), el('div', 'chips', block.items.map((item) => el('span', 'chip', item)))]);
+    if (block.type === 'links') {
+      return el('div', 'contact-links', block.items.map(({ label, value, href }) => {
+        const link = el('a', '', [el('small', '', label), value]);
+        link.href = href;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        return link;
+      }));
+    }
+    return el('p', '', block.text);
+  }
+
+  function renderAsk(body) {
+    body.classList.add('ask');
+    const thread = el('div', 'ask-thread');
+    const prompts = el('div', 'ask-prompts');
+    const input = el('input');
+    input.placeholder = 'Ask anything about my work…';
+    input.autocomplete = 'off';
+    input.setAttribute('aria-label', 'Your question');
+    const send = el('button', '', '↑');
+    send.setAttribute('aria-label', 'Send');
+    const form = el('form', 'ask-line', [input, send]);
+
+    function say(who, nodes) {
+      const bubble = el('div', `bubble ${who}`, nodes);
+      thread.append(bubble);
+      thread.scrollTop = bubble.offsetTop; // scrolls the thread only; scrollIntoView would also move the desktop
+    }
+
+    function offer(questions) {
+      prompts.replaceChildren(...questions.map((question) => {
+        const chip = el('button', 'chip', question);
+        chip.type = 'button';
+        chip.addEventListener('click', () => ask(question, { typed: false }));
+        return chip;
+      }));
+    }
+
+    // Prompt buttons always get the structured answer; typed questions try the on-device model first.
+    async function ask(question, { typed }) {
+      say('me', [question]);
+      const fromResume = answer(resume, question, new Date());
+      let modelReply = null;
+      if (typed) {
+        try { modelReply = await onDeviceAnswer(question); } catch (error) { console.warn('On-device model failed, answering from resume data:', error); }
+      }
+      say('ai', modelReply
+        ? [el('p', '', modelReply), el('small', 'ask-source', 'on-device AI · from resume data')]
+        : [...fromResume.blocks.map(renderBlock), el('small', 'ask-source', 'from resume data')]);
+      offer(fromResume.suggestions);
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const question = input.value.trim();
+      input.value = '';
+      if (question) ask(question, { typed: true });
+    });
+
+    say('ai', [el('p', '', `Hi, I answer questions about ${resume.person.name}'s work, straight from his resume. Pick a prompt or type your own.`)]);
+    offer(STARTER_PROMPTS);
+    setTimeout(() => input.focus());
+    return [thread, prompts, form];
   }
 
   function resultTable({ columns, rows }) {
