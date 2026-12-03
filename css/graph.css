@@ -1,6 +1,6 @@
 /* The 3D skill graph page: a full-window canvas with a few controls floating over it. */
 :root {
-  --ink: #05080c; --panel: rgba(13, 18, 26, 0.86); --line: #253041; --text: #d9dfe8; --muted: #8491a3; --amber: #f5a524;
+  --ink: #0e1116; --panel: rgba(20, 24, 31, 0.92); --line: #2e3542; --text: #f4f1ea; --muted: #9aa3b2; --amber: #e69f00;
   --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
   --display: "Bricolage Grotesque", system-ui, sans-serif;
 }
@@ -15,7 +15,7 @@ button { cursor: pointer; }
 
 .bar { position: fixed; inset: 12px 12px auto 12px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
 .bar > * { pointer-events: auto; }
-.bar strong { color: var(--amber); }
+.bar strong { color: var(--text); font: 600 15px var(--display); letter-spacing: 0.02em; }
 .pill, .bar input, .zoom button, .detail, .legend {
   background: var(--panel); border: 1px solid var(--line); border-radius: 999px; backdrop-filter: blur(8px);
 }
@@ -26,7 +26,7 @@ button { cursor: pointer; }
 .embedded #back { display: none; }
 
 .legend { position: fixed; left: 12px; bottom: 44px; margin: 0; padding: 8px 14px; list-style: none; border-radius: 12px; display: grid; gap: 2px; color: var(--muted); font-size: 12px; }
-.legend i { display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 8px var(--dot); }
+.legend i { display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--dot); }
 
 .zoom { position: fixed; right: 12px; bottom: 44px; display: grid; gap: 6px; }
 .zoom button { width: 34px; height: 34px; padding: 0; font-size: 16px; line-height: 1; }

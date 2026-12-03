@@ -1,26 +1,25 @@
-// Draws the resume graph in 3D: glowing nodes, links with pulses travelling along them,
-// labels that appear as you zoom in, and a details panel for the node you click.
+// Draws the resume graph in 3D: shaded spheres joined by hairlines, labels that appear as you
+// zoom in, and a details panel for the node you click.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const { buildGraph, layout } = window.ResumeGraph;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const byId = (id) => document.getElementById(id);
 
 // How each kind of node looks. Labels of kinds with a `labelRange` only show when the camera is that close.
+// Colours are the Okabe-Ito set, the standard palette that stays distinct for colour-blind readers.
 const KINDS = {
-  person: { name: 'Me', color: '#ffffff', size: 7 },
-  job: { name: 'Company', color: '#f5a524', size: 5 },
-  project: { name: 'Project', color: '#4fd1a5', size: 3.6 },
-  category: { name: 'Skill area', color: '#ec4899', size: 3.2 },
-  tech: { name: 'Technology', color: '#7c9cff', size: 1.7, labelRange: 150 },
+  person: { name: 'Me', color: '#f4f1ea', size: 8 },
+  job: { name: 'Company', color: '#e69f00', size: 6 },
+  project: { name: 'Project', color: '#009e73', size: 4.4 },
+  category: { name: 'Skill area', color: '#d55e00', size: 4 },
+  tech: { name: 'Technology', color: '#56b4e9', size: 2.4, labelRange: 230 },
 };
-const DIMMED = 0.12;
-const PULSES = 70;
+const BACKGROUND = '#0e1116';
+const LINK_COLOR = '#8a93a3';
+const DIMMED = 0.1;
+const PULSES = 24;
 const WHOLE_GRAPH_DISTANCE = 430;
 
 const graph = buildGraph(window.RESUME);
@@ -33,26 +32,25 @@ const canvas = byId('graph');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#05080c');
-scene.fog = new THREE.FogExp2('#05080c', 0.0011);
 const camera = new THREE.PerspectiveCamera(55, 1, 1, 4000);
 camera.position.set(0, 60, WHOLE_GRAPH_DISTANCE);
+scene.background = new THREE.Color(BACKGROUND);
+scene.fog = new THREE.FogExp2(BACKGROUND, 0.0009); // far nodes recede a little, which gives depth
+scene.add(new THREE.HemisphereLight('#ffffff', '#3a4250', 2.2));
+const keyLight = new THREE.DirectionalLight('#ffffff', 1.6); // travels with the camera, so shading stays even
+camera.add(keyLight);
+keyLight.position.set(-0.6, 0.8, 1);
+scene.add(camera);
 
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.minDistance = 25;
 controls.maxDistance = 1200;
 controls.autoRotate = !reducedMotion;
-controls.autoRotateSpeed = 0.5;
-
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.65, 0.5, 0.2));
-composer.addPass(new OutputPass());
+controls.autoRotateSpeed = 0.35;
 
 function fitToWindow() {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
-  composer.setSize(window.innerWidth, window.innerHeight);
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
 }
@@ -69,8 +67,10 @@ function labelSprite(text, color, height) {
   surface.height = 64;
   pen.font = font;
   pen.textBaseline = 'middle';
-  pen.shadowColor = '#05080c';
-  pen.shadowBlur = 8;
+  pen.lineJoin = 'round';
+  pen.lineWidth = 7;
+  pen.strokeStyle = BACKGROUND; // an outline in the background colour keeps text readable over lines and nodes
+  pen.strokeText(text, 12, 32);
   pen.fillStyle = color;
   pen.fillText(text, 12, 32);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(surface), transparent: true, depthWrite: false }));
@@ -78,18 +78,18 @@ function labelSprite(text, color, height) {
   return sprite;
 }
 
-// Labels live in a scene of their own, drawn after the glow, so the glow does not smear the text.
+// Labels live in a scene of their own, drawn last, so no node or line ever covers the text.
 const labelScene = new THREE.Scene();
-const sphere = new THREE.SphereGeometry(1, 24, 16);
+const sphere = new THREE.SphereGeometry(1, 32, 20);
 const drawn = new Map(); // node id → { node, ball, label }
 graph.nodes.forEach((node) => {
   const kind = KINDS[node.type];
   const size = kind.size + Math.min(neighbours.get(node.id).size, 12) * 0.12;
-  const ball = new THREE.Mesh(sphere, new THREE.MeshBasicMaterial({ color: kind.color, transparent: true }));
+  const ball = new THREE.Mesh(sphere, new THREE.MeshStandardMaterial({ color: kind.color, emissive: kind.color, emissiveIntensity: 0.35, roughness: 0.55, transparent: true }));
   ball.scale.setScalar(size);
   ball.position.set(...positions[node.id]);
   ball.userData.id = node.id;
-  const label = labelSprite(node.label, node.type === 'tech' ? '#aab4c8' : '#e6ebf2', kind.labelRange ? 4.2 : 6.5);
+  const label = labelSprite(node.label, node.type === 'tech' ? '#c3cad6' : '#f4f1ea', kind.labelRange ? 5 : 7.5);
   label.position.copy(ball.position).add(new THREE.Vector3(0, size + (kind.labelRange ? 3 : 4.5), 0));
   scene.add(ball);
   labelScene.add(label);
@@ -106,16 +106,16 @@ graph.links.forEach(({ source, target }, index) => {
 const linkGeometry = new THREE.BufferGeometry();
 linkGeometry.setAttribute('position', new THREE.BufferAttribute(linkPoints, 3));
 linkGeometry.setAttribute('color', new THREE.BufferAttribute(linkColors, 3));
-scene.add(new THREE.LineSegments(linkGeometry, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
+scene.add(new THREE.LineSegments(linkGeometry, new THREE.LineBasicMaterial({ vertexColors: true })));
 
 const pulsePoints = new Float32Array(PULSES * 3);
 const pulseGeometry = new THREE.BufferGeometry();
 pulseGeometry.setAttribute('position', new THREE.BufferAttribute(pulsePoints, 3));
-const pulseDots = new THREE.Points(pulseGeometry, new THREE.PointsMaterial({ color: '#fff3d6', size: 1.4, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+const pulseDots = new THREE.Points(pulseGeometry, new THREE.PointsMaterial({ color: '#f4f1ea', size: 1.1, transparent: true, opacity: 0.8, depthWrite: false }));
 pulseDots.visible = !reducedMotion;
 scene.add(pulseDots);
 const anyLink = () => Math.floor(Math.random() * graph.links.length);
-const pulses = Array.from({ length: PULSES }, () => ({ link: anyLink(), along: Math.random(), speed: 0.25 + Math.random() * 0.5 }));
+const pulses = Array.from({ length: PULSES }, () => ({ link: anyLink(), along: Math.random(), speed: 0.15 + Math.random() * 0.25 }));
 
 function movePulses(seconds) {
   pulses.forEach((pulse, index) => {
@@ -132,16 +132,16 @@ function movePulses(seconds) {
 // ---------- selection: light up one node and what it touches ----------
 let selected = null;
 const tint = new THREE.Color();
+const background = new THREE.Color(BACKGROUND);
 function paint() {
   const lit = (id) => !selected || id === selected || neighbours.get(selected).has(id);
   drawn.forEach(({ ball }, id) => { ball.material.opacity = lit(id) ? 1 : DIMMED; });
   graph.links.forEach(({ source, target }, index) => {
     const touchesSelected = source === selected || target === selected;
-    const strength = !selected ? 0.22 : touchesSelected ? 0.9 : 0.03;
-    [source, target].forEach((id, end) => {
-      tint.set(KINDS[drawn.get(id).node.type].color).multiplyScalar(strength);
-      linkColors.set([tint.r, tint.g, tint.b], index * 6 + end * 3);
-    });
+    // Lines are one quiet grey; only the selected node's links take a brighter tone.
+    const strength = !selected ? 0.42 : touchesSelected ? 1 : 0.07;
+    tint.copy(background).lerp(new THREE.Color(touchesSelected ? '#f4f1ea' : LINK_COLOR), strength);
+    linkColors.set([tint.r, tint.g, tint.b, tint.r, tint.g, tint.b], index * 6);
   });
   linkGeometry.attributes.color.needsUpdate = true;
 }
@@ -200,7 +200,7 @@ function select(id) {
     chip.addEventListener('click', () => select(otherId));
     return chip;
   }));
-  flyTo(ball.position, 95);
+  flyTo(ball.position, 150); // far enough back that what it connects to stays in view
 }
 byId('detail-close').addEventListener('click', () => select(null));
 
@@ -267,7 +267,7 @@ function frame(now) {
   controls.update();
   if (!reducedMotion) movePulses(seconds);
   showLabels();
-  composer.render();
+  renderer.render(scene, camera);
   renderer.autoClear = false;
   renderer.clearDepth();
   renderer.render(labelScene, camera);
