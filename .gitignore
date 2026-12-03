@@ -1,3 +1,4 @@
 # Private: carries a phone number that the public site deliberately leaves out
 Resume.pdf
 .DS_Store
+.claude/

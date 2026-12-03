@@ -31,6 +31,7 @@ Regenerate it after changing the data, with the local server running:
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --no-pdf-header-footer --virtual-time-budget=8000 --print-to-pdf=Vijith-MV-Resume.pdf "http://localhost:4173/index.html#recruiter"
 ```
 
-## Before publishing
+## Publishing
 
-- Set `og:image` and add `og:url` in `index.html` to absolute addresses; social previews need them.
+GitHub Pages serves the `master` branch of `vijithmv499/vijithmv499.github.io` at https://vijithmv499.github.io/.
+Pushing to that branch publishes the site. The site address is written into `index.html` (canonical, Open Graph) and `sitemap.xml`.
