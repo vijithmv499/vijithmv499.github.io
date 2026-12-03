@@ -265,6 +265,45 @@ button.chip:hover { border-color: var(--accent); color: var(--accent); }
   main { padding: 0 16px 48px; }
 }
 
+/* ---- recruiter view ---- */
+kbd { padding: 0 5px; border: 1px solid currentColor; border-radius: 4px; font: inherit; font-size: 0.85em; opacity: 0.7; }
+.recruiter {
+  width: min(820px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 28px 32px;
+  background: #fff; color: #16181d; border: 0; border-radius: 10px; font: 14px/1.5 system-ui, sans-serif;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+.recruiter::backdrop { background: rgba(4, 7, 11, 0.75); backdrop-filter: blur(4px); }
+.recruiter-actions { float: right; display: flex; gap: 8px; }
+.recruiter .button { background: #fff; color: #16181d; border-color: #c5cad3; }
+.recruiter h2 { margin: 0; font-size: 28px; line-height: 1.1; }
+.recruiter h3 { margin: 18px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #c5cad3; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #5b6472; }
+.recruiter h4 { display: flex; justify-content: space-between; gap: 12px; margin: 12px 0 2px; font-size: 14px; }
+.recruiter h4 span { font-weight: 400; color: #5b6472; white-space: nowrap; }
+.recruiter h5 { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: #333a45; }
+.recruiter p { margin: 4px 0; }
+.recruiter ul { margin: 4px 0; padding-left: 18px; }
+.recruiter-role { color: #333a45; }
+.recruiter-contact { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.recruiter a { color: #0b57d0; }
+.recruiter-wins { columns: 2; column-gap: 28px; }
+.recruiter dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 4px 0; }
+.recruiter dt { font-weight: 600; }
+.recruiter dd { margin: 0; }
+@media (max-width: 560px) { .recruiter { padding: 18px; } .recruiter-wins { columns: 1; } .recruiter dl { grid-template-columns: 1fr; } }
+
+@media print {
+  html, body { background: #fff !important; overflow: visible !important; }
+  body > :not(.recruiter) { display: none !important; }
+  .recruiter[open] { position: static; width: auto; max-height: none; padding: 0; box-shadow: none; font-size: 11pt; }
+  .recruiter-actions { display: none; }
+  .recruiter h4, .recruiter h5 { break-after: avoid; }
+  .recruiter li { break-inside: avoid; }
+  .recruiter a { color: inherit; text-decoration: none; }
+}
+
+/* Pages of this site cross-fade into each other where the browser supports it. */
+@view-transition { navigation: auto; }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }

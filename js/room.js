@@ -10,7 +10,7 @@
   const SCREEN_FILL = 0.86; // share of the window the screen covers once seated
   const LOOK_LIMITS = { yaw: [-1.2, 0.5], pitch: [-0.12, 0.5] }; // radians away from the opening view
   const HINTS = {
-    wide: 'drag to look around · click or press Enter to sit down',
+    wide: 'drag to look around · click or press Enter to sit down · R for recruiter view',
     flying: '',
     seated: 'click the icons · type in the terminal',
   };
@@ -18,7 +18,7 @@
   const BOOT_LINE_SECONDS = 0.35;
   const COLORS = {
     night: 0x070a10, wall: 0x1c2636, floor: 0x0d1118, desk: 0x3a2a1c, metal: 0x232a35,
-    aluminium: 0xc9ccd1, keycap: 0xf1f2f4, rack: 0x11151c, amber: 0xf5a524, teal: 0x4fd1a5, paper: 0xe8ebef,
+    aluminium: 0xc9ccd1, keycap: 0xa9abb0, rack: 0x11151c, amber: 0xf5a524, teal: 0x4fd1a5, paper: 0xe8ebef,
   };
 
   const overlay = document.getElementById('room');
@@ -212,7 +212,7 @@
     // Bloom makes the neon, rack lights and screen glow. The multisampled target keeps edges smooth.
     const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
     composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.4, 0.7, 0.85));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.4, 0.7, 1.6));
     composer.addPass(new OutputPass());
 
     const solid = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...extra });
@@ -377,6 +377,7 @@
       if (event.source !== siteFrame.contentWindow || message.source !== 'resume-desktop') return;
       if (message.type === 'key') tapKey(message.code);
       if (message.type === 'open-full-site') close();
+      if (message.type === 'open-recruiter') { close(); window.location.hash = 'recruiter'; }
     });
 
     // mouse: a low white pebble
@@ -392,7 +393,7 @@
     lampArm.rotation.z = -0.28;
     const lampHead = add(new THREE.ConeGeometry(0.11, 0.16, 24, 1, true), solid(COLORS.amber, { side: THREE.DoubleSide }), [-0.68, DESK_TOP + 0.6, -0.12]);
     lampHead.rotation.z = -0.5;
-    const lampLight = new THREE.SpotLight(0xffc27a, 16, 6, 0.9, 0.6, 1.4);
+    const lampLight = new THREE.SpotLight(0xffc27a, 9, 6, 0.9, 0.6, 1.4);
     lampLight.position.copy(lampHead.position);
     lampLight.target.position.set(-0.1, DESK_TOP, 0.3);
     lampLight.castShadow = true;
@@ -581,5 +582,5 @@
     };
   }
 
-  window.ResumeRoom = { open };
+  window.ResumeRoom = { open, close };
 })();

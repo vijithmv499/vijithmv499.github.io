@@ -26,6 +26,12 @@
     try { return store.getItem(key); } catch { return null; }
   }
 
+  // Cross-fades a change to the page where the browser supports view transitions.
+  function transition(update) {
+    if (document.startViewTransition && !reducedMotion) document.startViewTransition(update);
+    else update();
+  }
+
   // ---------- hero status ----------
   function showUptime() {
     byId('uptime').textContent = window.ResumeModel.careerLength(window.RESUME, new Date());
@@ -254,7 +260,60 @@
     ];
     const eventNodes = () => events.map(([operation, payload]) => el('span', '', [el('b', '', operation), ` ${payload}`]));
     // Two copies make the loop seamless: the track slides exactly one copy's width.
-    byId('stream-track').append(...eventNodes(), ...eventNodes());
+    const show = () => byId('stream-track').replaceChildren(...eventNodes(), ...eventNodes());
+    show();
+
+    // Recent public GitHub activity goes first when it can be fetched; the career events always show.
+    const github = person.contact.find((item) => item.channel === 'github');
+    fetch(`https://api.github.com/users/${github.href.split('/').pop()}/events/public`)
+      .then((response) => (response.ok ? response.json() : []))
+      .then((activity) => { events.unshift(...window.ResumeActivity.streamEvents(activity)); show(); })
+      .catch(() => { /* offline or rate limited: the ticker keeps the career events */ });
+  }
+
+  // ---------- recruiter view: the whole resume in one printable sheet ----------
+  function startRecruiterView() {
+    const sheet = byId('recruiter');
+    const link = ({ value, href }) => { const a = el('a', '', value); a.href = href; return a; };
+    const button = (label, onClick) => { const b = el('button', 'button', label); b.type = 'button'; b.addEventListener('click', onClick); return b; };
+
+    sheet.append(
+      el('div', 'recruiter-actions', [button('Print / save as PDF', () => window.print()), button('Close (Esc)', () => sheet.close())]),
+      el('h2', '', person.name),
+      el('p', 'recruiter-role', `${person.title} · ${person.location} · ${window.ResumeModel.careerLength(window.RESUME, new Date())} experience`),
+      el('p', 'recruiter-contact', person.contact.map(link)),
+      el('h3', '', 'In 30 seconds'),
+      el('p', '', person.summary),
+      el('ul', 'recruiter-wins', metrics.map((item) => el('li', '', [el('b', '', item.value), ` ${item.metric} (${item.source})`]))),
+      el('h3', '', 'Experience'),
+      ...[...jobs].reverse().flatMap((job) => [
+        el('h4', '', [`${job.company} — ${job.role}`, el('span', '', jobPeriod(job))]),
+        ...job.projects.flatMap((project) => [
+          ...(job.projects.length > 1 ? [el('h5', '', project.name)] : []),
+          el('ul', '', project.bullets.map((bullet) => el('li', '', bullet))),
+        ]),
+      ]),
+      el('h3', '', 'Skills'),
+      el('dl', '', skills.flatMap((group) => [el('dt', '', group.category), el('dd', '', group.items.join(', '))])),
+      el('h3', '', 'Education'),
+      ...education.map((item) => el('p', '', `${item.degree}, ${item.school} (${item.started.slice(0, 4)}–${item.ended.slice(0, 4)})`)),
+    );
+
+    function open() {
+      if (sheet.open) return;
+      if (document.documentElement.classList.contains('room-open')) window.ResumeRoom.close();
+      transition(() => sheet.showModal());
+    }
+    const openIfLinked = () => { if (window.location.hash === '#recruiter') open(); };
+
+    byId('recruiter-open').addEventListener('click', open);
+    sheet.addEventListener('close', () => { if (window.location.hash === '#recruiter') history.replaceState(null, '', '#top'); });
+    window.addEventListener('hashchange', openIfLinked);
+    window.addEventListener('keydown', (event) => {
+      const typing = document.activeElement.matches('input, textarea, [contenteditable]');
+      if (event.key.toLowerCase() === 'r' && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) open();
+    });
+    openIfLinked();
   }
 
   // ---------- theme: a live "online schema change" ----------
@@ -282,7 +341,7 @@
       toast.textContent = '';
       steps.forEach((line, index) => setTimeout(() => {
         toast.textContent += `${line}\n`;
-        if (index === 2) apply(theme);
+        if (index === 2) transition(() => apply(theme));
       }, index * stepDelay));
       setTimeout(() => { toast.hidden = true; button.disabled = false; }, steps.length * stepDelay + 1800);
       remember(localStorage, 'theme', theme);
@@ -322,4 +381,5 @@
   renderSkills();
   renderContact();
   renderStream();
+  startRecruiterView();
 })();

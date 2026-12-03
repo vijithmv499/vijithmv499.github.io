@@ -209,3 +209,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Leaving for the full site cross-fades where the browser supports it. */
+@view-transition { navigation: auto; }

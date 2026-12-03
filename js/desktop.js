@@ -415,6 +415,11 @@
     if (event.repeat) return;
     sound.keyDown();
     tellRoom({ type: 'key', code: event.code });
+    // R, when not typing into an app, opens the recruiter view on the full page.
+    if (event.key.toLowerCase() === 'r' && !document.activeElement.matches('input') && !event.metaKey && !event.ctrlKey) {
+      if (insideRoom) tellRoom({ type: 'open-recruiter' });
+      else window.location.href = 'index.html#recruiter';
+    }
   });
   document.addEventListener('keyup', () => sound.keyUp());
   document.addEventListener('pointerdown', () => sound.click());
