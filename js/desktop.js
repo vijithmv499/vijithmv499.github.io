@@ -4,6 +4,7 @@
   const { buildTables, jobPeriod, careerLength } = window.ResumeModel;
   const { runCommand } = window.ResumeShell;
   const { answer } = window.ResumeAssistant;
+  const migration = window.ResumeMigration;
   const sound = window.ResumeSound;
   const tables = buildTables(resume);
   const desktop = document.getElementById('desktop');
@@ -24,6 +25,7 @@
   // ---------- apps ----------
   const APPS = {
     ask: { title: 'ask AI', caption: 'chat with my resume', glyph: '✦', tint: '#ec4899', render: renderAsk },
+    migrate: { title: 'migrate', caption: 'zero-downtime demo', glyph: '⇄', tint: '#06b6d4', render: renderMigrate },
     terminal: { title: 'terminal', caption: 'type commands', glyph: '>_', tint: '#334155', render: renderTerminal },
     about: { title: 'about', caption: 'who I am', glyph: 'hi', tint: '#f59e0b', render: renderAbout },
     experience: { title: 'experience', caption: '13 years', glyph: '{ }', tint: '#3b82f6', render: renderExperience },
@@ -164,6 +166,75 @@
     offer(STARTER_PROMPTS);
     setTimeout(() => input.focus());
     return [thread, prompts, form];
+  }
+
+  // ---------- migrate: watch a zero-downtime migration run ----------
+  const MIGRATION_TICK_MS = 90;
+  function renderMigrate(body) {
+    const count = (rows) => rows.toLocaleString('en-IN');
+    const story = resume.metrics.find((item) => /downtime/.test(item.value));
+
+    const legacyRows = el('b');
+    const newRows = el('b');
+    const legacyRole = el('small');
+    const newRole = el('small');
+    const copiedBar = el('i');
+    const verifiedBar = el('i', 'verified');
+    const lag = el('span', 'pipe-lag');
+    const pipe = el('div', 'pipe', [el('span', 'pipe-flow'), lag]);
+    const legacy = el('div', 'db', [el('h4', '', 'legacy database'), legacyRows, legacyRole]);
+    const modern = el('div', 'db', [el('h4', '', 'new database'), newRows, el('div', 'db-bar', [copiedBar, verifiedBar]), newRole]);
+
+    const steps = migration.PHASES.map((phase) => el('li', '', [el('b', '', phase.title), el('span', '', phase.detail)]));
+    const served = el('b');
+    const stats = el('div', 'metric-grid migrate-stats', [
+      el('div', 'metric', [served, 'writes served']),
+      el('div', 'metric', [el('b', '', '0'), 'failed requests']),
+      el('div', 'metric', [el('b', '', '0 s'), 'downtime']),
+    ]);
+    const run = el('button', 'migrate-run', 'Start migration');
+    run.type = 'button';
+
+    let state = null;
+    function draw() {
+      const shown = state || { ...migration.start(), phase: 'idle' };
+      const reached = migration.PHASES.findIndex((phase) => phase.id === shown.phase);
+      legacyRows.textContent = `${count(shown.written)} rows`;
+      newRows.textContent = `${count(shown.copied)} rows`;
+      legacyRole.textContent = shown.readsFrom === 'legacy' ? '● serving the app' : shown.phase === 'done' ? 'ready to retire' : 'standing by';
+      newRole.textContent = shown.readsFrom === 'new' ? '● serving the app' : shown.verified ? `${count(shown.verified)} rows verified` : 'not live yet';
+      legacy.classList.toggle('live', shown.readsFrom === 'legacy');
+      modern.classList.toggle('live', shown.readsFrom === 'new');
+      copiedBar.style.width = `${(shown.copied / shown.written) * 100}%`;
+      verifiedBar.style.width = `${(shown.verified / shown.written) * 100}%`;
+      lag.textContent = reached < 0 ? 'change stream idle' : `lag: ${count(shown.lag)} rows`;
+      pipe.classList.toggle('flowing', reached >= 0 && shown.phase !== 'done');
+      steps.forEach((step, index) => {
+        step.classList.toggle('done', reached > index || shown.phase === 'done');
+        step.classList.toggle('active', reached === index && shown.phase !== 'done');
+      });
+      served.textContent = count(shown.written - migration.start().written);
+      run.textContent = !state ? 'Start migration' : state.phase === 'done' ? 'Run it again' : 'Migrating…';
+      run.disabled = Boolean(state) && state.phase !== 'done';
+    }
+
+    run.addEventListener('click', () => {
+      state = migration.start();
+      const timer = setInterval(() => {
+        state = migration.tick(state);
+        draw();
+        if (state.phase === 'done' || !body.isConnected) clearInterval(timer);
+      }, MIGRATION_TICK_MS);
+    });
+
+    draw();
+    return [
+      el('p', 'prose', `How I moved ${story.source} off a 20-year-old SQL Server with ${story.value}: the app never stops writing while the data moves underneath it.`),
+      el('div', 'migrate-stage', [legacy, pipe, modern]),
+      el('ol', 'migrate-steps', steps),
+      stats,
+      run,
+    ];
   }
 
   function resultTable({ columns, rows }) {
