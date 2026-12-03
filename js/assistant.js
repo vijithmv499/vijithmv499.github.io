@@ -115,10 +115,16 @@
   }
 
   // Checked in order; the first pattern that matches wins.
+  const contactLinks = (resume) => ({ type: 'links', items: resume.person.contact.map(({ channel, value, href }) => ({ label: channel, value, href })) });
+
   const INTENTS = [
-    [/contact|e-?mail|reach|linkedin|github|get in touch|hire him/i, (resume) => [
+    [/availab|open to|looking for|freelanc|contract (work|role)|consult|hire|notice period/i, (resume) => [
+      text(`${resume.person.availability}.`),
+      contactLinks(resume),
+    ]],
+    [/contact|e-?mail|reach|linkedin|github|get in touch/i, (resume) => [
       text('Reach him here:'),
-      { type: 'links', items: resume.person.contact.map(({ channel, value, href }) => ({ label: channel, value, href })) },
+      contactLinks(resume),
     ]],
     [/college|degree|educat|stud(y|ied)|universit|graduat/i, (resume) =>
       resume.education.map((item) => text(`${item.degree}, ${item.school} (${item.started.slice(0, 4)}–${item.ended.slice(0, 4)}).`))],

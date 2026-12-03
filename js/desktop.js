@@ -41,10 +41,15 @@
 
   function renderAbout() {
     const { person } = resume;
+    const portrait = el('img', 'about-portrait');
+    portrait.src = 'images/vijith.webp';
+    portrait.alt = `Illustrated portrait of ${person.name}`;
     return [
+      portrait,
       el('h3', '', [person.name, el('span', '', ` — ${person.title}`)]),
       el('p', 'period', person.location),
       el('p', 'prose', person.summary),
+      el('p', 'prose', `${person.availability}.`),
     ];
   }
 
@@ -372,6 +377,7 @@
   document.getElementById('full-site').addEventListener('click', openFullSite);
 
   // ---------- home screen ----------
+  document.getElementById('availability').textContent = resume.person.availability.toLowerCase();
   document.getElementById('uptime-fact').textContent = `uptime ${careerLength(resume, new Date())}`;
   document.getElementById('now-fact').textContent = `now: ${resume.jobs[resume.jobs.length - 1].company}`;
 

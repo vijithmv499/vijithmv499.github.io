@@ -5,6 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vijith M V — Senior Backend Engineer</title>
   <meta name="description" content="Vijith M V — senior backend engineer. 13 years across Ruby on Rails, PostgreSQL, zero-downtime database migrations, Kafka and CDC pipelines. A resume you can query.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <meta name="author" content="Vijith M V">
+  <meta name="theme-color" content="#0a0d12">
+  <!-- Social preview. og:image and og:url must be absolute: fill in the site address when it is deployed. -->
+  <meta property="og:type" content="profile">
+  <meta property="og:title" content="Vijith M V — Senior Backend Engineer">
+  <meta property="og:description" content="13 years across Ruby on Rails, PostgreSQL, Kafka and zero-downtime database migrations. A resume you can query.">
+  <meta property="og:image" content="images/social-preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Vijith M V",
+    "jobTitle": "Senior Backend Engineer",
+    "address": { "@type": "PostalAddress", "addressLocality": "Bengaluru", "addressCountry": "IN" },
+    "knowsAbout": ["Ruby on Rails", "PostgreSQL", "Apache Kafka", "Database migration", "Change data capture"],
+    "sameAs": ["https://github.com/vijithmv499", "https://www.linkedin.com/in/vijith-mv"]
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -37,17 +60,20 @@
   <main id="top">
     <section class="hero">
       <div>
+        <img class="portrait" src="images/vijith-face.webp" width="112" height="112" alt="Illustrated portrait of Vijith">
         <p class="kicker">-- senior backend engineer · rails · postgres · migrations</p>
         <h1>Vijith M&nbsp;V</h1>
         <p class="lead">I move large production systems from where they are to where they need to be — <strong>without taking them down</strong>. Thirteen years of Ruby on Rails, PostgreSQL, Kafka and schema changes on tables too big to lock.</p>
         <p class="actions">
           <a class="button primary" href="#query">Query my resume</a>
           <a class="button" href="#contact">Get in touch</a>
+          <a class="button" href="Vijith-MV-Resume.pdf" download>Resume (PDF)</a>
         </p>
       </div>
       <dl class="status panel" aria-label="Current status">
         <div class="panel-head">pg_stat_activity</div>
         <div><dt>state</dt><dd><span class="dot" aria-hidden="true"></span>active</dd></div>
+        <div><dt>available</dt><dd id="availability"></dd></div>
         <div><dt>current</dt><dd>Equinox Solutions — agentic AI workflows</dd></div>
         <div><dt>based</dt><dd>Bengaluru, India · remote</dd></div>
         <div><dt>uptime</dt><dd id="uptime">13y</dd></div>

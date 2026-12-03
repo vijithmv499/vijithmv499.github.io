@@ -75,3 +75,9 @@ test('a question the resume cannot answer says so and suggests others', () => {
   assert.match(said(result), /not in the resume/i);
   assert.ok(result.suggestions.length > 0);
 });
+
+test('asking whether he is available gives the availability line and how to reach him', () => {
+  const result = ask('Is he available for contract work?');
+  assert.ok(said(result).includes(resume.person.availability));
+  assert.ok(blockTypes(result).includes('links'));
+});

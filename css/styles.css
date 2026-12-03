@@ -260,10 +260,16 @@ button.chip:hover { border-color: var(--accent); color: var(--accent); }
   .schema { display: none; }
   .skill-grid { grid-template-columns: 1fr; }
   .topbar nav { display: none; }
-  .topbar #room-open { margin-left: auto; }
+  .topbar { flex-wrap: wrap; row-gap: 8px; }
+  .topbar .brand { flex: 1 0 100%; }
+  .topbar kbd { display: none; } /* phones have no R key */
   .topbar .button { padding: 6px 8px; font-size: 12px; }
   main { padding: 0 16px 48px; }
 }
+
+/* ---- portrait ---- */
+.portrait { display: block; width: 112px; height: 112px; margin-bottom: 18px; border-radius: 50%; object-fit: cover; border: 3px solid var(--accent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent); }
+.recruiter-availability { font-weight: 600; }
 
 /* ---- recruiter view ---- */
 kbd { padding: 0 5px; border: 1px solid currentColor; border-radius: 4px; font: inherit; font-size: 0.85em; opacity: 0.7; }
@@ -294,7 +300,10 @@ kbd { padding: 0 5px; border: 1px solid currentColor; border-radius: 4px; font: 
 @media print {
   html, body { background: #fff !important; overflow: visible !important; }
   body > :not(.recruiter) { display: none !important; }
-  .recruiter[open] { position: static; width: auto; max-height: none; padding: 0; box-shadow: none; font-size: 11pt; }
+  /* An open dialog sits in the browser's top layer, where it cannot be static: absolute lets it flow across pages. */
+  .recruiter[open] { position: absolute; inset: 0 auto auto 0; margin: 0; width: 100%; max-width: none; height: auto; max-height: none; overflow: visible; padding: 0; border-radius: 0; outline: 0; box-shadow: none; font-size: 10.5pt; }
+  .recruiter::backdrop { display: none; }
+  @page { margin: 14mm; }
   .recruiter-actions { display: none; }
   .recruiter h4, .recruiter h5 { break-after: avoid; }
   .recruiter li { break-inside: avoid; }

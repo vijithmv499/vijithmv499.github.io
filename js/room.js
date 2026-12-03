@@ -410,7 +410,9 @@
 
     // Modelled props (Poly Haven, CC0) take the place of the hand-built ones once they have loaded.
     // If a model cannot load, its hand-built stand-in simply stays.
-    import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => {
+    // They weigh about 7.5 MB, so phones and visitors on data-saving connections keep the stand-ins.
+    const lightVisit = window.innerWidth < 700 || (navigator.connection && navigator.connection.saveData);
+    if (!lightVisit) import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => {
       const loader = new GLTFLoader();
       function swapIn(name, standIns, place) {
         loader.load(`models/${name}/${name}_1k.gltf`, ({ scene: model }) => {

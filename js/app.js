@@ -35,6 +35,7 @@
   // ---------- hero status ----------
   function showUptime() {
     byId('uptime').textContent = window.ResumeModel.careerLength(window.RESUME, new Date());
+    byId('availability').textContent = person.availability.replace(/^Available for /, '');
   }
 
   function tickWalPosition() {
@@ -281,6 +282,7 @@
       el('div', 'recruiter-actions', [button('Print / save as PDF', () => window.print()), button('Close (Esc)', () => sheet.close())]),
       el('h2', '', person.name),
       el('p', 'recruiter-role', `${person.title} · ${person.location} · ${window.ResumeModel.careerLength(window.RESUME, new Date())} experience`),
+      el('p', 'recruiter-availability', `${person.availability}.`),
       el('p', 'recruiter-contact', person.contact.map(link)),
       el('h3', '', 'In 30 seconds'),
       el('p', '', person.summary),

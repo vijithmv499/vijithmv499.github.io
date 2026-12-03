@@ -5,6 +5,7 @@ const RESUME = {
     title: 'Senior Backend Engineer',
     location: 'Bengaluru, India (Remote)',
     careerStart: '2013-09',
+    availability: 'Available for contract and consulting work, remote',
     summary:
       'Backend engineer with 13 years of experience, including 7+ years of Ruby on Rails in large production codebases and deep, hands-on work with PostgreSQL, MySQL and Microsoft SQL Server across fintech and capital markets. Has run online schema changes on large MySQL tables with Percona Toolkit, studied PostgreSQL internals (WAL, logical replication) to build Debezium CDC audit pipelines, and led a zero-downtime data migration off a 20-year-old SQL Server system. Mentors junior engineers through pairing and PR review, practices TDD, and has worked fully remote with US teams through written, asynchronous communication.',
     contact: [

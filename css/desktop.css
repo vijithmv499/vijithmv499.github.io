@@ -170,6 +170,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .migrate-run { margin-top: 12px; width: 100%; padding: 9px; border: 0; border-radius: 8px; background: var(--tint); color: #04222a; font: 600 14px var(--display); }
 .migrate-run:disabled { opacity: 0.6; }
 
+/* about app */
+.about-portrait { float: right; width: 42%; max-width: 220px; margin: 0 0 10px 14px; border-radius: 10px; border: 1px solid var(--line); }
+
 /* ask app */
 .ask { display: flex; flex-direction: column; height: 400px; min-height: 0; padding: 0; }
 .ask-thread { position: relative; flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; }
