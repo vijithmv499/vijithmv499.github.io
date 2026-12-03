@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VijithDB Desktop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/desktop.css">
+</head>
+<body>
+  <header class="menubar">
+    <strong>VijithDB Desktop</strong>
+    <button id="full-site" type="button">full site ↗</button>
+    <button id="sound-toggle" type="button"></button>
+    <time id="clock"></time>
+  </header>
+
+  <main id="desktop" class="desktop">
+    <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <section class="home">
+      <div class="hero">
+        <p class="hero-status"><span class="dot"></span>online · Bengaluru, remote</p>
+        <h1>Vijith M&nbsp;V</h1>
+        <p class="hero-role">Senior Backend Engineer</p>
+        <p class="hero-typed" aria-live="off">&gt; <span id="typed"></span><span class="cursor"></span></p>
+        <p class="hero-facts"><span id="uptime-fact"></span><span id="now-fact"></span></p>
+      </div>
+      <nav id="launcher" class="launcher" aria-label="Apps"></nav>
+    </section>
+
+    <nav id="dock" class="dock" aria-label="Dock"></nav>
+  </main>
+
+  <script src="js/resume-data.js"></script>
+  <script src="js/query.js"></script>
+  <script src="js/resume-model.js"></script>
+  <script src="js/shell.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/desktop.js"></script>
+</body>
+</html>

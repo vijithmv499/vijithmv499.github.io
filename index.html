@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en" data-theme="modern">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vijith M V — Senior Backend Engineer</title>
+  <meta name="description" content="Vijith M V — senior backend engineer. 13 years across Ruby on Rails, PostgreSQL, zero-downtime database migrations, Kafka and CDC pipelines. A resume you can query.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="room" class="room" hidden>
+    <canvas id="room-canvas" aria-label="3D room: a desk with a terminal beside two server racks"></canvas>
+    <p id="room-hint" class="room-hint"></p>
+    <div class="room-actions">
+      <button id="room-back" class="button" type="button" hidden>← step back</button>
+      <button id="room-skip" class="button" type="button">open full site →</button>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span>vijith@prod:5432</a>
+    <nav aria-label="Sections">
+      <a href="#metrics">metrics</a>
+      <a href="#query">query</a>
+      <a href="#migrations">migrations</a>
+      <a href="#skills">skills</a>
+      <a href="#contact">contact</a>
+    </nav>
+    <button id="room-open" class="button" type="button">◱ room</button>
+    <button id="theme-switch" class="button" type="button"></button>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div>
+        <p class="kicker">-- senior backend engineer · rails · postgres · migrations</p>
+        <h1>Vijith M&nbsp;V</h1>
+        <p class="lead">I move large production systems from where they are to where they need to be — <strong>without taking them down</strong>. Thirteen years of Ruby on Rails, PostgreSQL, Kafka and schema changes on tables too big to lock.</p>
+        <p class="actions">
+          <a class="button primary" href="#query">Query my resume</a>
+          <a class="button" href="#contact">Get in touch</a>
+        </p>
+      </div>
+      <dl class="status panel" aria-label="Current status">
+        <div class="panel-head">pg_stat_activity</div>
+        <div><dt>state</dt><dd><span class="dot" aria-hidden="true"></span>active</dd></div>
+        <div><dt>current</dt><dd>Equinox Solutions — agentic AI workflows</dd></div>
+        <div><dt>based</dt><dd>Bengaluru, India · remote</dd></div>
+        <div><dt>uptime</dt><dd id="uptime">13y</dd></div>
+        <div><dt>wal_lsn</dt><dd id="wal-lsn">0/16B3A40</dd></div>
+      </dl>
+    </section>
+
+    <section id="metrics" class="panel">
+      <div class="panel-head">dashboard / production numbers</div>
+      <div id="metric-grid" class="metric-grid"></div>
+    </section>
+
+    <section id="query" class="panel">
+      <div class="panel-head">psql — resume</div>
+      <div class="terminal">
+        <div id="terminal-output" class="terminal-output" role="log" aria-live="polite"></div>
+        <form id="terminal-form" class="terminal-line" autocomplete="off">
+          <label for="terminal-input">vijith=#</label>
+          <input id="terminal-input" type="text" spellcheck="false" autocapitalize="off" placeholder="SELECT * FROM experience;">
+        </form>
+      </div>
+      <div id="query-examples" class="examples" aria-label="Example queries"></div>
+    </section>
+
+    <section id="migrations" class="panel">
+      <div class="panel-head">db/migrate — career, oldest first</div>
+      <div class="migration-layout">
+        <div id="migration-list"></div>
+        <aside class="schema" aria-label="Skills accumulated so far">
+          <div class="schema-title">db/schema.rb</div>
+          <pre>Schema.define(version: <span id="schema-version">0</span>) do
+  create_table "engineer" do |t|
+<span id="schema-columns"></span>  end
+end</pre>
+        </aside>
+      </div>
+    </section>
+
+    <section id="skills" class="panel">
+      <div class="panel-head">\d skills — click one to see where it was used</div>
+      <div id="skill-grid" class="skill-grid"></div>
+    </section>
+
+    <section id="contact" class="panel">
+      <div class="panel-head">open a connection</div>
+      <div class="contact">
+        <pre>INSERT INTO inbox (sender, subject)
+VALUES ('you', 'We have a system that needs moving');</pre>
+        <p id="contact-links" class="actions"></p>
+        <p id="education" class="fineprint"></p>
+      </div>
+    </section>
+  </main>
+
+  <div class="stream" aria-hidden="true">
+    <span class="stream-label">cdc ▸ career.events</span>
+    <div class="stream-window"><div id="stream-track" class="stream-track"></div></div>
+  </div>
+
+  <div id="theme-toast" class="toast" role="status" hidden></div>
+
+  <noscript><p class="noscript">This page renders from data with JavaScript. Enable it to see the full profile.</p></noscript>
+
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+  <script src="js/resume-data.js"></script>
+  <script src="js/query.js"></script>
+  <script src="js/resume-model.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/room.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

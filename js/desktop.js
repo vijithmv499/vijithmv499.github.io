@@ -1,0 +1,243 @@
+// The desktop on the room's monitor: icons open apps in draggable windows.
+(function () {
+  const resume = window.RESUME;
+  const { buildTables, jobPeriod, careerLength } = window.ResumeModel;
+  const { runCommand } = window.ResumeShell;
+  const sound = window.ResumeSound;
+  const tables = buildTables(resume);
+  const desktop = document.getElementById('desktop');
+  const insideRoom = window.parent !== window;
+
+  function el(tag, className, content) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (typeof content === 'string') node.textContent = content;
+    else if (content) node.append(...content);
+    return node;
+  }
+
+  // The room listens for these to press its 3D keys and to leave for the full page.
+  // '*' because a page opened straight from disk has no origin to name; nothing private is sent.
+  const tellRoom = (message) => window.parent.postMessage({ source: 'resume-desktop', ...message }, '*');
+
+  // ---------- apps ----------
+  const APPS = {
+    terminal: { title: 'terminal', caption: 'type commands', glyph: '>_', tint: '#334155', render: renderTerminal },
+    about: { title: 'about', caption: 'who I am', glyph: 'hi', tint: '#f59e0b', render: renderAbout },
+    experience: { title: 'experience', caption: '13 years', glyph: '{ }', tint: '#3b82f6', render: renderExperience },
+    skills: { title: 'skills', caption: 'my stack', glyph: '\\d', tint: '#10b981', render: renderSkills },
+    metrics: { title: 'metrics', caption: 'real numbers', glyph: '%', tint: '#ef4444', render: renderMetrics },
+    contact: { title: 'contact', caption: 'say hello', glyph: '@', tint: '#8b5cf6', render: renderContact },
+  };
+
+  function openFullSite() {
+    if (insideRoom) tellRoom({ type: 'open-full-site' });
+    else window.location.href = 'index.html#top';
+  }
+
+  function renderAbout() {
+    const { person } = resume;
+    return [
+      el('h3', '', [person.name, el('span', '', ` — ${person.title}`)]),
+      el('p', 'period', person.location),
+      el('p', 'prose', person.summary),
+    ];
+  }
+
+  function renderExperience() {
+    return [...resume.jobs].reverse().map((job) => el('section', '', [
+      el('h3', '', [job.company, el('span', '', ` — ${job.role}`)]),
+      el('p', 'period', `${jobPeriod(job)} · ${job.location}`),
+      ...job.projects.flatMap((project) => [
+        el('h4', '', project.name),
+        el('ul', '', project.bullets.map((bullet) => el('li', '', bullet))),
+      ]),
+    ]));
+  }
+
+  function renderSkills() {
+    return resume.skills.map((group) => el('section', '', [
+      el('h4', '', group.category),
+      el('div', 'chips', group.items.map((skill) => el('span', 'chip', skill))),
+    ]));
+  }
+
+  function renderMetrics() {
+    return [el('div', 'metric-grid', resume.metrics.map((item) =>
+      el('div', 'metric', [el('b', '', item.value), item.metric, el('small', '', ` · ${item.source}`)])))];
+  }
+
+  function renderContact() {
+    return [el('div', 'contact-links', resume.person.contact.map(({ channel, value, href }) => {
+      const link = el('a', '', [el('small', '', channel), value]);
+      link.href = href;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      return link;
+    }))];
+  }
+
+  function resultTable({ columns, rows }) {
+    const table = el('table', 'result');
+    table.append(el('tr', '', columns.map((name) => el('th', '', name))));
+    rows.forEach((row) => table.append(el('tr', '', row.map((value) => el('td', '', String(value))))));
+    return el('div', 'result-scroll', [table]);
+  }
+
+  function renderTerminal(body) {
+    body.classList.add('terminal');
+    const output = el('div', 'terminal-output');
+    const input = el('input');
+    input.id = 'shell-input';
+    input.spellcheck = false;
+    input.autocapitalize = 'off';
+    input.autocomplete = 'off';
+    const label = el('label', '', '$');
+    label.htmlFor = input.id;
+    const form = el('form', 'terminal-line', [label, input]);
+
+    function print(node) {
+      output.append(node);
+      output.scrollTop = output.scrollHeight;
+    }
+
+    function show(result) {
+      if (result.type === 'clear') output.replaceChildren();
+      if (result.type === 'text') print(el('pre', 'terminal-text', result.text));
+      if (result.type === 'error') print(el('div', 'terminal-error', result.text));
+      if (result.type === 'table') print(resultTable(result));
+      if (result.type === 'open') { print(el('div', 'terminal-text', `opening ${result.app}…`)); openApp(result.app); }
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const command = input.value.trim();
+      input.value = '';
+      if (!command) return;
+      print(el('div', 'terminal-echo', command));
+      show(runCommand({ resume, tables, apps: Object.keys(APPS) }, command));
+    });
+    body.addEventListener('click', () => { if (!String(window.getSelection())) input.focus(); });
+
+    print(el('pre', 'terminal-text', `VijithDB shell. Try: resume, contact, skills — or help.`));
+    setTimeout(() => input.focus());
+    return [output, form];
+  }
+
+  // ---------- windows ----------
+  const openWindows = new Map();
+  let topLayer = 10;
+  const showDockWhileWindowsOpen = () => desktop.classList.toggle('has-windows', openWindows.size > 0);
+
+  function focusWindow(frame) {
+    openWindows.forEach((other) => other.classList.toggle('focused', other === frame));
+    topLayer += 1;
+    frame.style.zIndex = topLayer;
+  }
+
+  function makeDraggable(frame, handle) {
+    handle.addEventListener('pointerdown', (down) => {
+      if (down.target.closest('button')) return;
+      handle.setPointerCapture(down.pointerId);
+      const grip = { x: down.clientX - frame.offsetLeft, y: down.clientY - frame.offsetTop };
+      const move = (event) => {
+        const limit = { x: desktop.clientWidth - 60, y: desktop.clientHeight - 30 };
+        frame.style.left = `${Math.min(limit.x, Math.max(60 - frame.offsetWidth, event.clientX - grip.x))}px`;
+        frame.style.top = `${Math.min(limit.y, Math.max(0, event.clientY - grip.y))}px`;
+      };
+      handle.addEventListener('pointermove', move);
+      handle.addEventListener('pointerup', () => handle.removeEventListener('pointermove', move), { once: true });
+    });
+  }
+
+  function openApp(id) {
+    const app = APPS[id];
+    if (openWindows.has(id)) { focusWindow(openWindows.get(id)); return; }
+
+    const close = el('button', 'window-close', '×');
+    close.type = 'button';
+    close.setAttribute('aria-label', `Close ${app.title}`);
+    const bar = el('div', 'window-bar', [app.title, close]);
+    const body = el('div', 'window-body');
+    const frame = el('section', 'window', [bar, body]);
+    frame.style.setProperty('--tint', app.tint);
+    body.append(...app.render(body));
+
+    const cascade = openWindows.size * 22;
+    frame.style.left = `${16 + cascade}px`;
+    frame.style.top = `${10 + cascade}px`;
+    close.addEventListener('click', () => { frame.remove(); openWindows.delete(id); showDockWhileWindowsOpen(); });
+    frame.addEventListener('pointerdown', () => focusWindow(frame));
+    makeDraggable(frame, bar);
+
+    openWindows.set(id, frame);
+    desktop.append(frame);
+    focusWindow(frame);
+    showDockWhileWindowsOpen();
+  }
+
+  // ---------- desktop chrome ----------
+  function appButton(id, className, labelParts) {
+    const app = APPS[id];
+    const button = el('button', className, [el('span', 'glyph', app.glyph), ...labelParts(app)]);
+    button.type = 'button';
+    button.title = app.title;
+    button.style.setProperty('--tint', app.tint);
+    button.addEventListener('click', () => openApp(id));
+    return button;
+  }
+  const appIds = Object.keys(APPS);
+  document.getElementById('launcher').append(
+    ...appIds.map((id) => appButton(id, 'tile', (app) => [app.title, el('small', '', app.caption)])));
+  document.getElementById('dock').append(...appIds.map((id) => appButton(id, 'dock-icon', () => [])));
+  document.getElementById('full-site').addEventListener('click', openFullSite);
+
+  // ---------- home screen ----------
+  document.getElementById('uptime-fact').textContent = `uptime ${careerLength(resume, new Date())}`;
+  document.getElementById('now-fact').textContent = `now: ${resume.jobs[resume.jobs.length - 1].company}`;
+
+  const TAGLINES = [
+    'zero-downtime database migrations',
+    'Ruby on Rails at production scale',
+    'PostgreSQL internals: WAL, CDC, replication',
+    'Kafka pipelines and audit trails',
+    'agentic AI workflows in Python',
+  ];
+  function typeTaglines() {
+    const typed = document.getElementById('typed');
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { typed.textContent = TAGLINES[0]; return; }
+    let line = 0;
+    let length = 0;
+    let erasing = false;
+    (function step() {
+      const text = TAGLINES[line];
+      length += erasing ? -1 : 1;
+      typed.textContent = text.slice(0, length);
+      let pause = erasing ? 22 : 48;
+      if (!erasing && length === text.length) { erasing = true; pause = 1800; }
+      if (erasing && length === 0) { erasing = false; line = (line + 1) % TAGLINES.length; pause = 350; }
+      setTimeout(step, pause);
+    })();
+  }
+  typeTaglines();
+
+  const soundToggle = document.getElementById('sound-toggle');
+  const showSoundState = () => { soundToggle.textContent = sound.isMuted() ? 'sound: off' : 'sound: on'; };
+  soundToggle.addEventListener('click', () => { sound.toggleMuted(); showSoundState(); });
+  showSoundState();
+
+  const clock = document.getElementById('clock');
+  const showTime = () => { clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
+  showTime();
+  setInterval(showTime, 30000);
+
+  // ---------- keyboard and mouse feel ----------
+  document.addEventListener('keydown', (event) => {
+    if (event.repeat) return;
+    sound.keyDown();
+    tellRoom({ type: 'key', code: event.code });
+  });
+  document.addEventListener('keyup', () => sound.keyUp());
+  document.addEventListener('pointerdown', () => sound.click());
+
+})();
