@@ -298,7 +298,7 @@
     });
     body.addEventListener('click', () => { if (!String(window.getSelection())) input.focus(); });
 
-    print(el('pre', 'terminal-text', `VijithDB shell. Try: resume, contact, skills — or help.`));
+    print(el('pre', 'terminal-text', `Terminal. Try: resume, contact, skills — or help.`));
     setTimeout(() => input.focus());
     return [output, form];
   }

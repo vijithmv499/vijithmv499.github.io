@@ -18,7 +18,7 @@
   const BOOT_LINE_SECONDS = 0.35;
   const COLORS = {
     night: 0x070a10, wall: 0x1c2636, floor: 0x0d1118, desk: 0x3a2a1c, metal: 0x232a35,
-    aluminium: 0xc9ccd1, keycap: 0xa9abb0, rack: 0x11151c, amber: 0xf5a524, teal: 0x4fd1a5, paper: 0xe8ebef,
+    aluminium: 0xc9ccd1, keycap: 0x85878c, rack: 0x11151c, amber: 0xf5a524, teal: 0x4fd1a5, paper: 0xe8ebef,
   };
 
   const overlay = document.getElementById('room');
@@ -118,7 +118,7 @@
     pen.shadowBlur = 12;
     pen.fillStyle = '#ffbf5c';
     pen.font = '600 30px "JetBrains Mono", monospace';
-    pen.fillText('VijithDB 13.3', 36, 64);
+    pen.fillText('PostgreSQL 17', 36, 64);
     pen.font = '19px "JetBrains Mono", monospace';
     lines.slice(0, linesShown).forEach((line, index) => pen.fillText(`LOG:  ${line}`, 36, 120 + index * 40));
 
@@ -343,12 +343,12 @@
     const legendFor = (code) => (code in LEGENDS ? LEGENDS[code] : code.replace(/^(Key|Digit)/, ''));
     const PIXELS_PER_KEY = 100;
     const legendSheet = painted(14.5 * PIXELS_PER_KEY, Math.round((KEYBOARD.depth / KEY_PITCH) * PIXELS_PER_KEY), (pen) => {
-      pen.fillStyle = '#5b6068';
+      pen.fillStyle = '#15181d';
       pen.textAlign = 'center';
       pen.textBaseline = 'middle';
       keyCaps.forEach((cap) => {
         const label = legendFor(cap.code);
-        pen.font = `${label.length > 1 ? 24 : 40}px "Bricolage Grotesque", sans-serif`;
+        pen.font = `600 ${label.length > 1 ? 26 : 44}px "Bricolage Grotesque", sans-serif`;
         pen.fillText(
           label,
           ((cap.x - KEYBOARD.x) / KEY_PITCH + 7.25) * PIXELS_PER_KEY,
@@ -393,7 +393,7 @@
     lampArm.rotation.z = -0.28;
     const lampHead = add(new THREE.ConeGeometry(0.11, 0.16, 24, 1, true), solid(COLORS.amber, { side: THREE.DoubleSide }), [-0.68, DESK_TOP + 0.6, -0.12]);
     lampHead.rotation.z = -0.5;
-    const lampLight = new THREE.SpotLight(0xffc27a, 9, 6, 0.9, 0.6, 1.4);
+    const lampLight = new THREE.SpotLight(0xffc27a, 4.5, 6, 0.9, 0.6, 1.4);
     lampLight.position.copy(lampHead.position);
     lampLight.target.position.set(-0.1, DESK_TOP, 0.3);
     lampLight.castShadow = true;
@@ -490,7 +490,7 @@
       const daylight = daylightAt(bengaluruHour());
       drawSky(sky.pen, daylight, mix);
       sky.texture.needsUpdate = true;
-      daylightBeam.intensity = 14 * daylight;
+      daylightBeam.intensity = 7 * daylight;
       daylightBeam.color.set(mix('#ff9a4d', '#fff4e0', daylight)); // low sun is orange
       ambient.intensity = 1.8 + 1.6 * daylight;
       lampLight.intensity = LAMP_AT_NIGHT * (1 - 0.75 * daylight);

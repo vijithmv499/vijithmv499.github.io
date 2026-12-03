@@ -354,7 +354,7 @@
   // ---------- 3D entry room ----------
   function startRoom() {
     const bootLines = [
-      'starting VijithDB 13.3 on aarch64-bengaluru, compiled by curiosity',
+      'starting PostgreSQL 17.0 on aarch64-apple-darwin, compiled by clang',
       'listening on IPv4 address "0.0.0.0", port 5432',
       'database system was shut down at 2013-06 (graduation)',
       `redo starts at ${jobs[0].start} — ${jobs[0].company}`,
