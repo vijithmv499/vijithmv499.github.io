@@ -388,7 +388,7 @@
     cylinder(0.042, 0.1, solid(COLORS.amber, { roughness: 0.4 }), [-0.5, DESK_TOP + 0.05, 0.28]);
 
     // desk lamp
-    cylinder(0.09, 0.02, metal, [-0.9, DESK_TOP + 0.01, -0.25]);
+    const lampBase = cylinder(0.09, 0.02, metal, [-0.9, DESK_TOP + 0.01, -0.25]);
     const lampArm = box([0.025, 0.62, 0.025], metal, [-0.82, DESK_TOP + 0.3, -0.2]);
     lampArm.rotation.z = -0.28;
     const lampHead = add(new THREE.ConeGeometry(0.11, 0.16, 24, 1, true), solid(COLORS.amber, { side: THREE.DoubleSide }), [-0.68, DESK_TOP + 0.6, -0.12]);
@@ -405,8 +405,36 @@
     const seat = box([0.5, 0.07, 0.5], fabric, [-1.45, 0.48, 1.0]);
     const backrest = box([0.5, 0.6, 0.07], fabric, [-1.62, 0.85, 1.21]);
     seat.rotation.y = backrest.rotation.y = 0.7;
-    cylinder(0.03, 0.45, metal, [-1.45, 0.23, 1.0]);
-    cylinder(0.26, 0.03, metal, [-1.45, 0.015, 1.0]);
+    const chairPost = cylinder(0.03, 0.45, metal, [-1.45, 0.23, 1.0]);
+    const chairFoot = cylinder(0.26, 0.03, metal, [-1.45, 0.015, 1.0]);
+
+    // Modelled props (Poly Haven, CC0) take the place of the hand-built ones once they have loaded.
+    // If a model cannot load, its hand-built stand-in simply stays.
+    import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => {
+      const loader = new GLTFLoader();
+      function swapIn(name, standIns, place) {
+        loader.load(`models/${name}/${name}_1k.gltf`, ({ scene: model }) => {
+          model.traverse((part) => { if (part.isMesh) part.castShadow = part.receiveShadow = true; });
+          place(model);
+          scene.add(model);
+          standIns.forEach((standIn) => scene.remove(standIn));
+        }, undefined, (error) => console.warn(`Model ${name} did not load; keeping the hand-built one.`, error));
+      }
+      swapIn('desk_lamp_arm_01', [lampBase, lampArm, lampHead], (lamp) => {
+        lamp.position.set(-0.86, DESK_TOP, -0.22);
+        lamp.rotation.y = -2.2; // swings the head out over the keyboard
+        lamp.scale.setScalar(0.8);
+        lamp.updateMatrixWorld();
+        lampLight.position.copy(lamp.localToWorld(new THREE.Vector3(0, 0.66, -0.18)));
+      });
+      swapIn('modern_arm_chair_01', [seat, backrest, chairPost, chairFoot], (chair) => {
+        chair.position.set(-1.15, 0, 1.15);
+        chair.rotation.y = Math.PI - 0.5; // turned towards the desk, as if someone just stood up
+      });
+      swapIn('potted_plant_04', [], (plant) => {
+        plant.position.set(0.78, DESK_TOP - 0.13, -0.18);
+      });
+    });
 
     // server racks with blinking status lights
     const RACKS = [1.95, 2.72];
