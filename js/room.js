@@ -46,6 +46,10 @@
         import('three/addons/renderers/CSS3DRenderer.js'),
         import('three/addons/geometries/RoundedBoxGeometry.js'),
         import('three/addons/environments/RoomEnvironment.js'),
+        import('three/addons/postprocessing/EffectComposer.js'),
+        import('three/addons/postprocessing/RenderPass.js'),
+        import('three/addons/postprocessing/UnrealBloomPass.js'),
+        import('three/addons/postprocessing/OutputPass.js'),
       ]).then(buildStage);
     stagePromise.then((stage) => stage.run()).catch((error) => {
       console.warn('3D room unavailable, showing the page directly:', error);
@@ -56,6 +60,7 @@
 
   function close() {
     session = null;
+    window.ResumeSound.setHum(false);
     overlay.classList.add('leaving');
     document.documentElement.classList.remove('room-open');
     setTimeout(() => { if (!session) overlay.hidden = true; }, 500);
@@ -85,6 +90,7 @@
     press = { x: event.clientX, y: event.clientY, dragged: true };
   });
   window.addEventListener('pointerup', () => {
+    if (press && session) window.ResumeSound.setHum(true); // sound may only start after a click
     if (press && !press.dragged) { window.ResumeSound.click(); sitDown(); }
     press = null;
   });
@@ -130,37 +136,42 @@
     for (let y = 0; y < height; y += 4) pen.fillRect(0, y, width, 2); // scanlines
   }
 
-  function drawWhiteboard(pen) {
-    const node = (x, label, color) => {
-      pen.strokeStyle = color;
-      pen.strokeRect(x, 120, 220, 110);
-      pen.fillStyle = color;
-      pen.fillText(label, x + 22, 186);
-    };
-    const arrow = (fromX, toX) => {
-      pen.beginPath();
-      pen.moveTo(fromX, 175); pen.lineTo(toX, 175);
-      pen.moveTo(toX - 18, 160); pen.lineTo(toX, 175); pen.lineTo(toX - 18, 190);
-      pen.stroke();
-    };
-    pen.fillStyle = '#e8ebef';
-    pen.fillRect(0, 0, 1024, 640);
-    pen.lineWidth = 6;
-    pen.font = '34px "Bricolage Grotesque", sans-serif';
-    node(50, 'legacy_db', '#b3261e');
-    node(400, 'CDC stream', '#1d4f91');
-    node(750, 'new_db', '#1c7c4a');
-    pen.strokeStyle = '#222';
-    arrow(280, 392);
-    arrow(630, 742);
-    pen.fillStyle = '#222';
-    pen.fillText('1. backfill history      ✓', 60, 330);
-    pen.fillText('2. sync live changes   ✓', 60, 390);
-    pen.fillText('3. run both in parallel  ✓', 60, 450);
-    pen.fillText('4. cut over', 60, 510);
-    pen.fillStyle = '#b3261e';
-    pen.font = '700 64px "Bricolage Grotesque", sans-serif';
-    pen.fillText('downtime: 0', 560, 500);
+  // 0 at night, 1 in full day, ramping over the hour around sunrise (06:00) and sunset (18:30).
+  const daylightAt = (hour) => Math.min(1, Math.max(0, Math.min(hour - 5.5, 19 - hour)));
+
+  function bengaluruHour() {
+    const forced = new URLSearchParams(window.location.search).get('hour'); // ?hour=13 previews another time of day
+    if (forced !== null && forced !== '') return Number(forced);
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false })
+      .formatToParts(new Date());
+    const part = (type) => Number(parts.find((entry) => entry.type === type).value);
+    return part('hour') + part('minute') / 60;
+  }
+
+  // The view out of the window: sky, stars at night, a low skyline with lit windows after dark.
+  function drawSky(pen, daylight, mix) {
+    const { width, height } = pen.canvas;
+    const sky = pen.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, mix('#040818', '#3d8fe0', daylight));
+    // Around sunrise and sunset the horizon turns orange.
+    const glow = 1 - Math.abs(daylight - 0.4) / 0.4;
+    sky.addColorStop(1, mix(mix('#0d1a33', '#c4e4ff', daylight), '#ff9a4d', Math.max(0, glow) * 0.8));
+    pen.fillStyle = sky;
+    pen.fillRect(0, 0, width, height);
+
+    pen.fillStyle = `rgba(255, 255, 255, ${0.9 * (1 - Math.min(1, daylight * 4))})`;
+    for (let star = 0; star < 60; star += 1) pen.fillRect((star * 97) % width, (star * 57) % (height * 0.7), 2, 2);
+
+    for (let tower = 0; tower < 12; tower += 1) {
+      const towerWidth = width / 12;
+      const towerHeight = height * (0.12 + ((tower * 37) % 23) / 100);
+      pen.fillStyle = mix('#05070c', '#5d7186', daylight);
+      pen.fillRect(tower * towerWidth, height - towerHeight, towerWidth - 3, towerHeight);
+      pen.fillStyle = `rgba(255, 205, 120, ${0.85 * (1 - daylight)})`;
+      for (let lit = 0; lit < 5; lit += 1) {
+        pen.fillRect(tower * towerWidth + 6 + ((lit * 13 + tower * 5) % (towerWidth - 14)), height - towerHeight + 8 + ((lit * 29 + tower * 11) % (towerHeight - 12)), 4, 5);
+      }
+    }
   }
 
   function drawNeon(pen) {
@@ -182,7 +193,10 @@
   }
 
   // ---------- scene ----------
-  function buildStage([THREE, { CSS3DRenderer, CSS3DObject }, { RoundedBoxGeometry }, { RoomEnvironment }]) {
+  function buildStage([
+    THREE, { CSS3DRenderer, CSS3DObject }, { RoundedBoxGeometry }, { RoomEnvironment },
+    { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass },
+  ]) {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
@@ -194,6 +208,12 @@
     scene.background = new THREE.Color(COLORS.night);
     scene.fog = new THREE.Fog(COLORS.night, 7, 16);
     const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 40);
+
+    // Bloom makes the neon, rack lights and screen glow. The multisampled target keeps edges smooth.
+    const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.4, 0.7, 0.85));
+    composer.addPass(new OutputPass());
 
     const solid = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...extra });
     function add(geometry, material, [x, y, z]) {
@@ -313,6 +333,37 @@
     slot.scale.set(1, 1, 1); // the rack lights below reuse this helper at full size
     scene.add(keys);
 
+    // Legends: one transparent sheet lying on the keycaps.
+    const LEGENDS = {
+      Escape: 'esc', Backspace: 'delete', Tab: 'tab', CapsLock: 'caps', Enter: 'return', ShiftLeft: 'shift', ShiftRight: 'shift',
+      Fn: 'fn', ControlLeft: 'ctrl', AltLeft: 'opt', AltRight: 'opt', MetaLeft: 'cmd', MetaRight: 'cmd', Space: '',
+      ArrowLeft: '◀', ArrowDown: '▼', ArrowRight: '▶', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']',
+      Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backquote: '`', F13: '⏏',
+    };
+    const legendFor = (code) => (code in LEGENDS ? LEGENDS[code] : code.replace(/^(Key|Digit)/, ''));
+    const PIXELS_PER_KEY = 100;
+    const legendSheet = painted(14.5 * PIXELS_PER_KEY, Math.round((KEYBOARD.depth / KEY_PITCH) * PIXELS_PER_KEY), (pen) => {
+      pen.fillStyle = '#5b6068';
+      pen.textAlign = 'center';
+      pen.textBaseline = 'middle';
+      keyCaps.forEach((cap) => {
+        const label = legendFor(cap.code);
+        pen.font = `${label.length > 1 ? 24 : 40}px "Bricolage Grotesque", sans-serif`;
+        pen.fillText(
+          label,
+          ((cap.x - KEYBOARD.x) / KEY_PITCH + 7.25) * PIXELS_PER_KEY,
+          ((cap.z - KEYBOARD.z + KEYBOARD.depth / 2) / KEY_PITCH) * PIXELS_PER_KEY,
+        );
+      });
+    });
+    const legends = new THREE.Mesh(
+      new THREE.PlaneGeometry(14.5 * KEY_PITCH, KEYBOARD.depth),
+      new THREE.MeshBasicMaterial({ map: legendSheet.texture, transparent: true, depthWrite: false }),
+    );
+    legends.rotation.x = -Math.PI / 2;
+    legends.position.set(KEYBOARD.x, DESK_TOP + 0.0118, KEYBOARD.z);
+    scene.add(legends);
+
     // Typing on the desktop presses the matching key here.
     const SHARED_KEYS = { ArrowUp: 'ArrowDown' };
     function tapKey(code) {
@@ -385,14 +436,38 @@
     });
     scene.add(lights);
 
-    // wall: neon query and the migration plan
+    // wall: neon query
     glowingPanel([2.4, 0.375], painted(1024, 160, drawNeon).texture, [0.2, 2.35, -1.24]);
-    box([1.66, 1.06, 0.03], metal, [-1.9, 1.75, -1.26]);
-    const whiteboard = add(new THREE.PlaneGeometry(1.6, 1.0), solid(0xffffff, { map: painted(1024, 640, drawWhiteboard).texture, roughness: 0.5 }), [-1.9, 1.75, -1.24]);
-    whiteboard.castShadow = false;
+
+    // window: what is outside, and the light it lets in, follow the real time in Bengaluru
+    const WINDOW = { center: [-1.9, 1.75, -1.24], width: 1.5, height: 1.1 };
+    box([WINDOW.width + 0.12, WINDOW.height + 0.12, 0.04], metal, [WINDOW.center[0], WINDOW.center[1], -1.27]);
+    const sky = painted(512, 384, () => {});
+    glowingPanel([WINDOW.width, WINDOW.height], sky.texture, WINDOW.center);
+    box([0.03, WINDOW.height, 0.03], metal, [WINDOW.center[0], WINDOW.center[1], -1.23]);
+    box([WINDOW.width, 0.03, 0.03], metal, [WINDOW.center[0], WINDOW.center[1], -1.23]);
+    const daylightBeam = new THREE.SpotLight(0xffffff, 0, 9, 0.75, 0.8, 1.2);
+    daylightBeam.position.set(WINDOW.center[0], WINDOW.center[1] + 0.2, -1.1);
+    daylightBeam.target.position.set(0, DESK_TOP, 0.4);
+    scene.add(daylightBeam, daylightBeam.target);
 
     // light
-    scene.add(new THREE.HemisphereLight(0x8fa8d6, 0x0a0d12, 1.8));
+    const ambient = new THREE.HemisphereLight(0x8fa8d6, 0x0a0d12, 1.8);
+    scene.add(ambient);
+    const LAMP_AT_NIGHT = lampLight.intensity;
+    const blend = new THREE.Color();
+    const mix = (from, to, amount) => `#${blend.set(from).lerp(new THREE.Color(to), amount).getHexString()}`;
+    function applyDaylight() {
+      const daylight = daylightAt(bengaluruHour());
+      drawSky(sky.pen, daylight, mix);
+      sky.texture.needsUpdate = true;
+      daylightBeam.intensity = 14 * daylight;
+      daylightBeam.color.set(mix('#ff9a4d', '#fff4e0', daylight)); // low sun is orange
+      ambient.intensity = 1.8 + 1.6 * daylight;
+      lampLight.intensity = LAMP_AT_NIGHT * (1 - 0.75 * daylight);
+    }
+    applyDaylight();
+    setInterval(applyDaylight, 60000);
     const pointLight = (color, intensity, position) => {
       const light = new THREE.PointLight(color, intensity, 7, 1.6);
       light.position.set(...position);
@@ -416,6 +491,8 @@
     function fitToWindow() {
       const { clientWidth, clientHeight } = overlay;
       renderer.setSize(clientWidth, clientHeight, false);
+      composer.setPixelRatio(renderer.getPixelRatio());
+      composer.setSize(clientWidth, clientHeight);
       screenLayer.setSize(clientWidth, clientHeight);
       camera.aspect = clientWidth / clientHeight;
       // Narrow (portrait) windows pull the camera back so the desk stays in frame.
@@ -482,7 +559,7 @@
       camera.position.lerpVectors(standingPosition, seatPosition, flight);
       camera.lookAt(lookAt.lerpVectors(wideTarget, screenTarget, flight));
       siteFrame.style.opacity = pageIsUsableOnScreen() ? clamp((session.progress - 0.8) / 0.2, [0, 1]) : 0;
-      renderer.render(scene, camera);
+      composer.render();
       screenLayer.render(scene, camera);
 
       const currentMode = session.progress === 1 ? 'seated' : session.progress === 0 ? 'wide' : 'flying';
