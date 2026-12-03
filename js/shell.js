@@ -4,7 +4,7 @@
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
   const { runQuery } = inNode ? require('./query.js') : root.ResumeQuery;
-  const { jobPeriod } = inNode ? require('./resume-model.js') : root.ResumeModel;
+  const { jobPeriod, careerLength } = inNode ? require('./resume-model.js') : root.ResumeModel;
 
   const HELP = [
     'resume       who I am and where I have worked',
@@ -15,6 +15,7 @@
     'open <app>   launch a desktop app, e.g. open skills',
     'clear        clear the screen',
     'select ...   query the resume with SQL, e.g. select * from projects',
+    '\\dt          list the tables',
   ].join('\n');
 
   function resumeText({ person, jobs }) {
@@ -41,11 +42,33 @@
     }
   }
 
-  function runCommand({ resume, tables, apps }, input) {
+  const READS = /^(select|with|explain|show|values|table)\b|^\\d/i;
+  const WRITES = /^(drop|delete|update|truncate|insert|alter|create|grant)\b/i;
+
+  function planFor(resume, years) {
+    const projects = resume.jobs.reduce((count, job) => count + job.projects.length, 0);
+    return [
+      '                         QUERY PLAN',
+      '------------------------------------------------------------',
+      ` Seq Scan on vijith  (cost=0.00..${years}.00 rows=1 width=${resume.skills.length})`,
+      `   Filter: (hands_on AND zero_downtime)`,
+      `   ->  Index Scan using shipped_to_production on projects  (rows=${projects})`,
+      `   ->  Hash Join on companies  (rows=${resume.jobs.length})`,
+      ` Planning Time: ${years} years`,
+      ' Execution Time: available on request',
+    ].join('\n');
+  }
+
+  function runCommand({ resume, tables, apps, now }, input) {
     const line = input.trim();
     const [name, argument] = line.toLowerCase().split(/\s+/);
+    const years = `${parseInt(careerLength(resume, now), 10)} years`;
 
-    if (name === 'select') return query(tables, line);
+    if (/^explain\b.*\bvijith\b/i.test(line)) return { type: 'text', text: planFor(resume, parseInt(years, 10)) };
+    if (WRITES.test(line)) return { type: 'error', text: `ERROR:  permission denied: ${years} is append-only` };
+    if (name === 'sudo') return { type: 'error', text: 'visitor is not in the sudoers file. This incident will be reported.' };
+    // The desktop sends marked SQL to a real Postgres; the answer here is what it shows if that cannot load.
+    if (READS.test(line)) return { ...query(tables, line), sql: line };
     if (name === 'help') return { type: 'text', text: HELP };
     if (name === 'resume') return { type: 'text', text: resumeText(resume) };
     if (name === 'skills') return { type: 'text', text: skillsText(resume) };

@@ -4,7 +4,7 @@ const resume = require('../js/resume-data.js');
 const { buildTables } = require('../js/resume-model.js');
 const { runCommand } = require('../js/shell.js');
 
-const context = { resume, tables: buildTables(resume), apps: ['terminal', 'skills', 'contact'] };
+const context = { resume, tables: buildTables(resume), apps: ['terminal', 'skills', 'contact'], now: new Date(2026, 11, 3) };
 const run = (input) => runCommand(context, input);
 
 test('help lists the commands a visitor can type', () => {
@@ -64,15 +64,50 @@ test('clear asks the terminal to clear itself', () => {
 
 test('a select statement is run as SQL over the resume', () => {
   const result = run("select company from experience where company like 'navi%'");
-  assert.deepEqual(result, { type: 'table', columns: ['company'], rows: [['Navi Technologies']] });
+  assert.equal(result.type, 'table');
+  assert.deepEqual(result.columns, ['company']);
+  assert.deepEqual(result.rows, [['Navi Technologies']]);
 });
 
 test('a failing select reports the database error', () => {
-  assert.deepEqual(run('select * from pets'), { type: 'error', text: 'ERROR:  relation "pets" does not exist' });
+  const result = run('select * from pets');
+  assert.equal(result.type, 'error');
+  assert.equal(result.text, 'ERROR:  relation "pets" does not exist');
 });
 
 test('anything else is an unknown command that points to help', () => {
-  const result = run('sudo make coffee');
+  const result = run('make coffee');
   assert.equal(result.type, 'error');
-  assert.match(result.text, /command not found: sudo.*help/);
+  assert.match(result.text, /command not found: make.*help/);
+});
+
+test('SQL is marked so the desktop can send it to the real database', () => {
+  assert.equal(run('select * from metrics').sql, 'select * from metrics');
+  assert.equal(run('WITH x AS (select 1) select * from x').sql, 'WITH x AS (select 1) select * from x');
+  assert.equal(run('\\dt').sql, '\\dt');
+  assert.equal(run('help').sql, undefined);
+});
+
+test('dropping the experience table is refused: a career is append-only', () => {
+  const result = run('DROP TABLE experience;');
+  assert.equal(result.type, 'error');
+  assert.match(result.text, /permission denied: 13 years is append-only/);
+  assert.equal(result.sql, undefined);
+});
+
+test('every statement that would change the resume is refused', () => {
+  ['delete from projects', 'update metrics set value = 0', 'truncate skills', 'insert into skills values (1)', 'alter table contact drop column value']
+    .forEach((statement) => assert.match(run(statement).text, /permission denied/, statement));
+});
+
+test('explaining a query on vijith prints a query plan about him', () => {
+  const result = run('EXPLAIN SELECT * FROM vijith');
+  assert.equal(result.type, 'text');
+  assert.match(result.text, /Seq Scan on vijith/);
+  assert.match(result.text, /13 years/);
+  assert.equal(result.sql, undefined);
+});
+
+test('sudo is refused', () => {
+  assert.match(run('sudo rm -rf /').text, /not in the sudoers file/);
 });

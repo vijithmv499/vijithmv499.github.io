@@ -198,13 +198,32 @@
       if (result.type === 'open') { print(el('div', 'terminal-text', `opening ${result.app}…`)); openApp(result.app); }
     }
 
-    form.addEventListener('submit', (event) => {
+    // SQL goes to a real Postgres running in this browser. It starts on the first query; if it
+    // cannot load (offline, old browser), the small built-in query engine's answer is shown instead.
+    let postgres = null;
+    async function fromPostgres(builtInAnswer) {
+      if (!postgres) {
+        const status = el('div', 'terminal-text', 'starting PostgreSQL in your browser…');
+        print(status);
+        postgres = window.ResumePostgres.connect(tables);
+        postgres.then(
+          async (run) => { status.textContent = `connected: ${(await run('select version()')).rows[0][0].split(' on ')[0]}, running in your browser`; },
+          (error) => { status.textContent = 'PostgreSQL could not load; using the built-in query engine.'; console.warn(error); },
+        );
+      }
+      let run;
+      try { run = await postgres; } catch { return builtInAnswer; }
+      return run(builtInAnswer.sql);
+    }
+
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const command = input.value.trim();
       input.value = '';
       if (!command) return;
       print(el('div', 'terminal-echo', command));
-      show(runCommand({ resume, tables, apps: Object.keys(APPS) }, command));
+      const result = runCommand({ resume, tables, apps: Object.keys(APPS), now: new Date() }, command);
+      show(result.sql ? await fromPostgres(result) : result);
     });
     body.addEventListener('click', () => { if (!String(window.getSelection())) input.focus(); });
 
