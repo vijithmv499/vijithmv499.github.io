@@ -26,6 +26,7 @@
   const APPS = {
     ask: { title: 'ask AI', caption: 'chat with my resume', glyph: '✦', tint: '#ec4899', render: renderAsk },
     migrate: { title: 'migrate', caption: 'zero-downtime demo', glyph: '⇄', tint: '#06b6d4', render: renderMigrate },
+    graph: { title: 'graph', caption: '3D skill map', glyph: '✳', tint: '#7c9cff', render: renderGraph },
     terminal: { title: 'terminal', caption: 'type commands', glyph: '>_', tint: '#334155', render: renderTerminal },
     about: { title: 'about', caption: 'who I am', glyph: 'hi', tint: '#f59e0b', render: renderAbout },
     experience: { title: 'experience', caption: '13 years', glyph: '{ }', tint: '#3b82f6', render: renderExperience },
@@ -171,6 +172,15 @@
     offer(STARTER_PROMPTS);
     setTimeout(() => input.focus());
     return [thread, prompts, form];
+  }
+
+  // ---------- graph: the 3D skill graph page, shown inside a window ----------
+  function renderGraph(body) {
+    body.classList.add('graph-app');
+    const view = el('iframe');
+    view.src = 'graph.html';
+    view.title = '3D graph of jobs, projects and technologies';
+    return [view];
   }
 
   // ---------- migrate: watch a zero-downtime migration run ----------

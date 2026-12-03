@@ -4,6 +4,7 @@ A static site: no build step, no server code.
 
 - `index.html` — the full page, opening on a 3D room (Three.js)
 - `desktop.html` — the desktop shown on the room's monitor: chat, terminal, migration demo and resume apps
+- `graph.html` — the 3D skill graph: jobs, projects and technologies as a network you can rotate, zoom and search
 - `js/resume-data.js` — the single source for all resume content; edit this to change what the site says
 - `models/` — CC0 3D models (see `models/README.md`)
 

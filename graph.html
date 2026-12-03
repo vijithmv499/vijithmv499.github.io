@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skill graph — Vijith M V</title>
+  <meta name="description" content="A 3D graph connecting Vijith M V's jobs, projects and technologies.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/graph.css">
+</head>
+<body>
+  <canvas id="graph" aria-label="3D graph of jobs, projects and technologies"></canvas>
+
+  <header class="bar">
+    <a id="back" class="pill" href="index.html#top">← portfolio</a>
+    <strong>skill graph</strong>
+    <input id="search" list="node-names" placeholder="find a skill, project or company…" aria-label="Find a node" autocomplete="off" spellcheck="false">
+    <datalist id="node-names"></datalist>
+  </header>
+
+  <ul id="legend" class="legend" aria-label="Node colours"></ul>
+
+  <aside id="detail" class="detail" hidden>
+    <button id="detail-close" type="button" aria-label="Close details">×</button>
+    <small id="detail-type"></small>
+    <h2 id="detail-title"></h2>
+    <p id="detail-text"></p>
+    <h3>Connected to</h3>
+    <div id="detail-links" class="chips"></div>
+  </aside>
+
+  <div class="zoom" role="group" aria-label="Zoom">
+    <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+    <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+    <button id="zoom-reset" type="button" aria-label="Show the whole graph">⤢</button>
+  </div>
+
+  <p id="hint" class="hint">drag to rotate · scroll or pinch to zoom · right-drag to pan · click a node</p>
+
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+  <script src="js/resume-data.js"></script>
+  <script src="js/resume-model.js"></script>
+  <script src="js/skill-graph.js"></script>
+  <script type="module" src="js/graph-view.js"></script>
+</body>
+</html>

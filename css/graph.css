@@ -1,0 +1,52 @@
+/* The 3D skill graph page: a full-window canvas with a few controls floating over it. */
+:root {
+  --ink: #05080c; --panel: rgba(13, 18, 26, 0.86); --line: #253041; --text: #d9dfe8; --muted: #8491a3; --amber: #f5a524;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --display: "Bricolage Grotesque", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ink); color: var(--text); font: 13px/1.5 var(--mono); }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+canvas.dragging { cursor: grabbing; }
+canvas.pointing { cursor: pointer; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+.bar { position: fixed; inset: 12px 12px auto 12px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
+.bar > * { pointer-events: auto; }
+.bar strong { color: var(--amber); }
+.pill, .bar input, .zoom button, .detail, .legend {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 999px; backdrop-filter: blur(8px);
+}
+.pill { padding: 5px 12px; color: var(--text); text-decoration: none; }
+.pill:hover { border-color: var(--amber); }
+.bar input { margin-left: auto; width: min(300px, 46vw); padding: 6px 14px; outline: 0; }
+.bar input:focus { border-color: var(--amber); }
+.embedded #back { display: none; }
+
+.legend { position: fixed; left: 12px; bottom: 44px; margin: 0; padding: 8px 14px; list-style: none; border-radius: 12px; display: grid; gap: 2px; color: var(--muted); font-size: 12px; }
+.legend i { display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 8px var(--dot); }
+
+.zoom { position: fixed; right: 12px; bottom: 44px; display: grid; gap: 6px; }
+.zoom button { width: 34px; height: 34px; padding: 0; font-size: 16px; line-height: 1; }
+.zoom button:hover { border-color: var(--amber); }
+
+.detail { position: fixed; top: 58px; right: 12px; width: min(320px, calc(100vw - 24px)); max-height: calc(100vh - 170px); overflow: auto; padding: 14px 16px; border-radius: 12px; }
+.detail small { color: var(--dot, var(--muted)); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
+.detail h2 { margin: 2px 26px 6px 0; font: 800 20px/1.15 var(--display); }
+.detail p { margin: 0; font: 14px/1.5 var(--display); color: var(--text); }
+.detail h3 { margin: 12px 0 6px; font-size: 11px; font-weight: 400; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+#detail-close { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; padding: 0; background: none; border: 1px solid var(--line); border-radius: 6px; line-height: 1; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chips button { padding: 2px 9px; background: none; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; }
+.chips button::before { content: "● "; color: var(--dot); font-size: 9px; vertical-align: 1px; }
+.chips button:hover { border-color: var(--amber); }
+
+.hint { position: fixed; inset: auto 0 12px 0; margin: 0; text-align: center; color: var(--muted); font-size: 12px; pointer-events: none; }
+
+@media (max-width: 560px) {
+  .bar strong, .legend { display: none; }
+  .detail { top: auto; bottom: 44px; right: 12px; max-height: 42vh; }
+  .zoom { bottom: auto; top: 58px; }
+}
